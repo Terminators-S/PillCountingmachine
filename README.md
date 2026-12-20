@@ -1,3 +1,31 @@
+<div align="center">
+
+# 💊 PillCountingmachine
+
+### Edge Computer-Vision Pill Counting Hardware + FEFO Pharmacy Inventory & Fleet Operations Platform
+
+**Raspberry Pi + USB Camera + Local 3-Model ML Ensemble (`local-train12/10/7`) + NestJS/Prisma API + Next.js Real-Time SSE Console.**
+
+[![Live Interactive Demo](https://img.shields.io/badge/Live%20Demo-FEFO%20%26%20Counter%20Simulator-10b981?style=for-the-badge&logo=googlechrome&logoColor=white)](https://terminators-s.github.io/PillCountingmachine/)
+[![Stack](https://img.shields.io/badge/Stack-Next.js%20%2B%20NestJS%20%2B%20Raspberry%20Pi%20ML-0f172a?style=for-the-badge)](METHODOLOGY.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
+
+> **Explore:** [Launch Interactive Simulator](https://terminators-s.github.io/PillCountingmachine/) · [Engineering Methodology](METHODOLOGY.md) · [Hardware Handbook PDF](Medicine_Counting_Machine_Handbook.pdf)
+
+</div>
+
+---
+
+```mermaid
+flowchart LR
+  CAM["Raspberry Pi 5 + USB Camera + LED Chute"] -->|"ROI + Virtual Line + 3-Model Ensemble"| BRIDGE["live_runtime_bridge.py (Offline-Capable)"]
+  BRIDGE -->|"API Key + Heartbeats + Count Events"| API["NestJS API + Prisma + PostgreSQL"]
+  API -->|"SSE Live Stream"| WEB["Next.js Operations Console"]
+  API --> FEFO["FEFO Lot Queue + Tolerance Check + Append-Only Audit"]
+```
+
+---
+
 # Pill Count UI
 
 Professional operations console for a pill counting and pharmacy inventory platform. The active application is a monorepo with a Next.js web console in `apps/web`, a NestJS API in `apps/api`, shared schemas in `packages/shared`, and reusable UI primitives in `packages/ui`.
@@ -657,3 +685,11 @@ If you are onboarding to the codebase, start in this order:
 3. `apps/web/lib/api.ts` for request flow
 4. `apps/api/src/app.module.ts` for backend composition
 5. `apps/api/prisma/schema.prisma` for the domain model
+
+---
+
+## Methodology & License
+
+- **Engineering Methodology:** [METHODOLOGY.md](METHODOLOGY.md)
+- **Live Browser Simulator:** [terminators-s.github.io/PillCountingmachine](https://terminators-s.github.io/PillCountingmachine/)
+- **License:** Released under the [MIT License](LICENSE).

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>PillCountingmachine — Interactive ML Counter & FEFO Pharmacy Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #071116;
+      --surface: #0f1d24;
+      --surface-2: #172b35;
+      --text: #f0fdfa;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --blue: #38bdf8;
+      --border: rgba(148,163,184,0.16);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: 'Inter', -apple-system, sans-serif; font-size: 14px; line-height: 1.5;
+    }
+    .banner {
+      background: linear-gradient(90deg, #047857, #10b981); color: #fff;
+      padding: 8px 14px; font-size: 12px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .banner a { color: #fef08a; font-weight: 700; text-decoration: none; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 16px 14px 48px; }
+    .header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .header h1 { margin: 0; font-size: 20px; font-weight: 800; }
+    .header small { color: var(--muted); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      padding: 8px 13px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px;
+    }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #022c22; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      border: 0; background: var(--accent); color: #022c22; padding: 9px 13px;
+      border-radius: 10px; font-weight: 800; cursor: pointer; font-size: 13px;
+    }
+    .btn-warn { background: var(--warn); color: #451a03; }
+    .btn-red { background: var(--bad); color: #fff; }
+    .btn-ghost {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 7px 11px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 12px;
+    }
+    .badge { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .b-ok { background: rgba(16,185,129,.18); color: var(--accent); }
+    .b-warn { background: rgba(245,158,11,.18); color: var(--warn); }
+    .b-bad { background: rgba(239,68,68,.2); color: #fca5a5; }
+    .b-info { background: rgba(56,189,248,.2); color: var(--blue); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .item-row {
+      padding: 10px; border-radius: 10px; background: var(--surface-2);
+      margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    input, select {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 10px; border-radius: 8px; font-family: inherit;
+    }
+  </style>
+</head>
+<body>
+  <div class="banner">
+    <span>💊 <strong>PillCountingmachine Simulator</strong> — Edge ML Ensemble, Tolerance Gates & FEFO Lot Dispensing</span>
+    <a href="https://github.com/Terminators-S/PillCountingmachine">← Back to GitHub Repo</a>
+  </div>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1>Pill Count UI · Operations Console</h1>
+        <small>Raspberry Pi ML Bridge (local-train12/10/7) · NestJS + Prisma · Real-Time SSE</small>
+      </div>
+      <button class="btn-ghost" onclick="location.reload()">↺ Reset Simulator</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="setTab('jobs', this)">⚙️ Counting Jobs & ML</button>
+      <button class="tab" onclick="setTab('fefo', this)">📦 Lots & FEFO Queue</button>
+      <button class="tab" onclick="setTab('fleet', this)">🖥️ Machine Fleet & Audit</button>
+    </div>
+
+    <div id="view"></div>
+  </div>
+
+  <script>
+    let tab = 'jobs';
+    let targetQty = 30;
+    let tolerance = 1;
+    let jobs = [
+      { id: 'JOB-401', pill: 'Amoxicillin 500mg', machine: 'PI-COUNTER-01', target: 30, counted: 30, status: 'COMPLETED', models: '12:30 / 10:30 / 7:30' }
+    ];
+    let lots = [
+      { lot: 'LOT-A19', pill: 'Amoxicillin 500mg', qty: 120, expiry: '2026-12-30', quarantined: false },
+      { lot: 'LOT-B04', pill: 'Amoxicillin 500mg', qty: 240, expiry: '2027-04-15', quarantined: false },
+      { lot: 'LOT-C88', pill: 'Amoxicillin 500mg', qty: 60, expiry: '2026-11-01', quarantined: true }
+    ];
+    let audit = [
+      { ts: '08:12:04Z', actor: 'MACHINE (PI-COUNTER-01)', action: 'JOB_COMPLETE', detail: 'JOB-401 counted 30/30 within tolerance ±1' }
+    ];
+
+    function setTab(next, btn) {
+      tab = next;
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    function runJob(forceMismatch) {
+      const m12 = forceMismatch ? targetQty + 3 : targetQty;
+      const m10 = forceMismatch ? targetQty + 3 : targetQty;
+      const m7 = forceMismatch ? targetQty + 2 : targetQty;
+      const counted = Math.round((m12 + m10 + m7) / 3);
+      const ok = Math.abs(counted - targetQty) <= tolerance;
+      const id = 'JOB-' + (401 + jobs.length);
+      jobs.unshift({
+        id,
+        pill: 'Amoxicillin 500mg',
+        machine: 'PI-COUNTER-01',
+        target: targetQty,
+        counted,
+        status: ok ? 'COMPLETED' : 'RECOUNT_REQUIRED',
+        models: `train12:${m12} · train10:${m10} · train7:${m7}`
+      });
+      audit.unshift({
+        ts: new Date().toISOString().slice(11, 19) + 'Z',
+        actor: 'MACHINE (PI-COUNTER-01)',
+        action: ok ? 'JOB_COMPLETE' : 'TOLERANCE_FLAG',
+        detail: `${id} target=${targetQty} actual=${counted} (±${tolerance}) -> ${ok ? 'PASS' : 'RECOUNT'}`
+      });
+      render();
+    }
+
+    function dispenseFefo(amount) {
+      const sorted = lots
+        .filter(l => !l.quarantined && l.qty > 0)
+        .sort((a, b) => a.expiry.localeCompare(b.expiry));
+      if (!sorted.length) return;
+      const chosen = sorted[0];
+      const take = Math.min(amount, chosen.qty);
+      chosen.qty -= take;
+      audit.unshift({
+        ts: new Date().toISOString().slice(11, 19) + 'Z',
+        actor: 'HUMAN (Pharmacist)',
+        action: 'FEFO_DISPENSE',
+        detail: `Dispensed ${take} units from earliest-expiry ${chosen.lot} (exp ${chosen.expiry})`
+      });
+      render();
+    }
+
+    function toggleQuarantine(lotCode) {
+      const l = lots.find(x => x.lot === lotCode);
+      if (!l) return;
+      l.quarantined = !l.quarantined;
+      audit.unshift({
+        ts: new Date().toISOString().slice(11, 19) + 'Z',
+        actor: 'HUMAN (QA Admin)',
+        action: l.quarantined ? 'LOT_QUARANTINE' : 'LOT_RELEASE',
+        detail: `${l.lot} ${l.quarantined ? 'quarantined' : 'released to FEFO queue'}`
+      });
+      render();
+    }
+
+    function render() {
+      const v = document.getElementById('view');
+      if (tab === 'jobs') {
+        v.innerHTML = `
+          <div class="card">
+            <h3 style="margin:0 0 8px;">⚙️ Run Counting Job (3-Model Local Ensemble)</h3>
+            <div class="row" style="margin-bottom:10px;">
+              <div>Target Pills: <input type="number" value="${targetQty}" min="5" max="200" style="width:80px;" onchange="targetQty=Number(this.value)||30"/></div>
+              <div>Tolerance (±): <input type="number" value="${tolerance}" min="0" max="10" style="width:70px;" onchange="tolerance=Number(this.value)||0"/></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn" onclick="runJob(false)">▶ Simulate Exact Count</button>
+                <button class="btn btn-warn" onclick="runJob(true)">⚠ Simulate Jam / Mismatch</button>
+              </div>
+            </div>
+            <div class="mono" style="color:var(--muted);">Virtual ROI Line Counter → local-train12 + local-train10 + local-train7 → NestJS Tolerance Gate</div>
+          </div>
+          <div class="card">
+            <strong style="display:block;margin-bottom:8px;">Recent Counting Sessions</strong>
+            ${jobs.map(j => `
+              <div class="item-row">
+                <div><strong>${j.id}</strong> · ${j.pill}<div class="mono" style="color:var(--muted);">${j.models}</div></div>
+                <div style="text-align:right;">
+                  <strong>${j.counted} / ${j.target}</strong>
+                  <div><span class="badge ${j.status==='COMPLETED'?'b-ok':'b-warn'}">${j.status}</span></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (tab === 'fefo') {
+        const sorted = [...lots].sort((a, b) => a.expiry.localeCompare(b.expiry));
+        const nextLot = sorted.find(l => !l.quarantined && l.qty > 0);
+        v.innerHTML = `
+          <div class="card">
+            <div class="row">
+              <div><strong>📦 FEFO Dispensing Queue (First-Expired, First-Out)</strong><div style="color:var(--muted);font-size:12px;">Automatically picks earliest unquarantined expiry: <strong>${nextLot ? nextLot.lot + ' (' + nextLot.expiry + ')' : 'None available'}</strong></div></div>
+              <button class="btn" onclick="dispenseFefo(30)">Dispense 30 (FEFO)</button>
+            </div>
+          </div>
+          <div class="card">
+            ${sorted.map(l => `
+              <div class="item-row">
+                <div>
+                  <strong>${l.lot}</strong> · Exp: <strong>${l.expiry}</strong>
+                  ${nextLot && nextLot.lot===l.lot ? '<span class="badge b-ok">NEXT FEFO PICK</span>' : ''}
+                  ${l.quarantined ? '<span class="badge b-bad">QUARANTINED</span>' : ''}
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <strong>${l.qty} pcs</strong>
+                  <button class="btn-ghost" onclick="toggleQuarantine('${l.lot}')">${l.quarantined ? 'Release' : 'Quarantine'}</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        v.innerHTML = `
+          <div class="card">
+            <div class="row">
+              <div><strong>🖥️ Machine Fleet (SSE Live Stream)</strong><div class="mono" style="color:var(--muted);">PI-COUNTER-01 · Firmware v1.4.2 · USB Cam 1080p · Heartbeat 2s ago</div></div>
+              <span class="badge b-ok">ONLINE</span>
+            </div>
+          </div>
+          <div class="card">
+            <strong style="display:block;margin-bottom:8px;">📜 Append-Only Audit Log</strong>
+            ${audit.map(a => `
+              <div class="item-row">
+                <div><span class="badge b-info">${a.action}</span> <strong>${a.actor}</strong><div class="mono" style="color:var(--muted);margin-top:2px;">${a.detail}</div></div>
+                <span class="mono" style="color:var(--muted);">${a.ts}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+    render();
+  </script>
+</body>
+</html>
